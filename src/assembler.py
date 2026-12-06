@@ -4,7 +4,11 @@ from src.isa import (
     OPCODE_READ, 
     OPCODE_WRITE, 
     OPCODE_SQRT, 
-    Instruction
+    Instruction,
+    MASK_8_BIT, 
+    MASK_4_BIT, 
+    MASK_16_BIT, 
+    MASK_32_BIT
 )
 
 def parse_line(line: str) -> Instruction:
@@ -15,21 +19,17 @@ def parse_line(line: str) -> Instruction:
     """
     # Очищаем строку от пробелов по краям
     clean_line = line.strip()
-    
     # Пропускаем пустые строки и комментарии (если используем #)
     if not clean_line or clean_line.startswith("#"):
         return None
-    
     # Разбиваем строку по пробелам или запятым
     parts = clean_line.replace(",", " ").split()
     mnemonic = parts[0].lower()
-    
     try:
         # Преобразуем аргументы в целые числа
         args = [int(x) for x in parts[1:]]
     except ValueError:
         raise ValueError(f"Аргументы должны быть числами: {line}")
-
     # Сопоставляем мнемонику с опкодом
     if mnemonic == "load":
         return Instruction(OPCODE_LOAD, tuple(args))
@@ -51,3 +51,28 @@ def parse_file(filepath: str) -> list:
             if instr is not None:
                 instructions.append(instr)
     return instructions
+
+def assemble_instruction(instr: Instruction) -> bytes:
+    """Преобразование промежуточного представления в бинарный код. Возвращает 6 байт."""
+    op = instr.opcode
+    if op == OPCODE_LOAD:
+        addr, const = instr.operands
+        val = (op & MASK_8_BIT) | ((addr & MASK_4_BIT) << 8) | ((const & MASK_8_BIT) << 12)
+        return val.to_bytes(6, byteorder='little')
+        
+    if op == OPCODE_READ:
+        b, c, d = instr.operands
+        val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_4_BIT) << 12) | ((d & MASK_16_BIT) << 16)
+        return val.to_bytes(6, byteorder='little')
+        
+    if op == OPCODE_WRITE:
+        b, c = instr.operands
+        val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_32_BIT) << 12)
+        return val.to_bytes(6, byteorder='little')
+        
+    if op == OPCODE_SQRT:
+        b, c = instr.operands
+        val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_4_BIT) << 12)
+        return val.to_bytes(6, byteorder='little')
+    
+    raise ValueError("Неизвестный опкод")
