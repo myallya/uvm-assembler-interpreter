@@ -53,8 +53,9 @@ def parse_file(filepath: str) -> list:
     return instructions
 
 def assemble_instruction(instr: Instruction) -> bytes:
-    """Преобразование промежуточного представления в бинарный код. Возвращает 6 байт."""
+    """Преобразование промежуточного представления в бинарный код."""
     op = instr.opcode
+    
     if op == OPCODE_LOAD:
         addr, const = instr.operands
         val = (op & MASK_8_BIT) | ((addr & MASK_4_BIT) << 8) | ((const & MASK_8_BIT) << 12)
@@ -62,11 +63,13 @@ def assemble_instruction(instr: Instruction) -> bytes:
         
     if op == OPCODE_READ:
         b, c, d = instr.operands
+        # Здесь C занимает 4 бита (12-15), а D — 16 бит (16-31)
         val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_4_BIT) << 12) | ((d & MASK_16_BIT) << 16)
         return val.to_bytes(6, byteorder='little')
         
     if op == OPCODE_WRITE:
         b, c = instr.operands
+        # Внимание! В write поле B занимает 4 бита (8-11), а C — 28 бит (12-40)!
         val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_32_BIT) << 12)
         return val.to_bytes(6, byteorder='little')
         
@@ -74,5 +77,5 @@ def assemble_instruction(instr: Instruction) -> bytes:
         b, c = instr.operands
         val = (op & MASK_8_BIT) | ((b & MASK_4_BIT) << 8) | ((c & MASK_4_BIT) << 12)
         return val.to_bytes(6, byteorder='little')
-    
+        
     raise ValueError("Неизвестный опкод")

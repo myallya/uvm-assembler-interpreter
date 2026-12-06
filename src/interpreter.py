@@ -69,5 +69,9 @@ class Interpreter:
             self.memory.data[c] = self.registers[b]
         elif op == OPCODE_SQRT:
             b, c = instr[1], instr[2]
-            val = self.registers[c]
+            # Берем адрес из регистра c
+            address = self.registers[c]
+            # Читаем значение из памяти по этому адресу
+            val = self.memory.data[address]
+            # Считаем корень
             self.registers[b] = int(math.isqrt(val)) if val >= 0 else 0
